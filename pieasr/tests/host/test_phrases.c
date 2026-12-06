@@ -88,7 +88,8 @@ static void test_file(void)
     check("  ... the rest and the line without a shown text not understood", bad, 2);
 }
 
-// a vocabulary of a few pieces: hello as one word-initial piece; world only as wor + ld or w + or + ld
+// a vocabulary of a few pieces: hello as one word-initial piece; world only as wor + ld or w + or + ld; U+00E9 t
+// U+00E9, U+00C9 t U+00E9, U+00FF and U+0178 (UTF-8) as one piece each
 static void test_splitter(void)
 {
     pieasr_model_t *m = zalloc(pieasr_model_size());
@@ -99,15 +100,22 @@ static void test_splitter(void)
     m->tokens[7] = "or";
     m->tokens[8] = "\xe2\x96\x81";
     m->tokens[9] = "w";
+    m->tokens[10] = "\xe2\x96\x81\xc3\xa9t\xc3\xa9";
+    m->tokens[11] = "\xe2\x96\x81\xc3\x89t\xc3\xa9";
+    m->tokens[12] = "\xe2\x96\x81\xc3\xbf";
+    m->tokens[13] = "\xe2\x96\x81\xc5\xb8";
     pieasr_trie_t *g = pieasr_trie_new(zalloc, free);
     check("hello: its one piece (Hello has none)", pieasr_trie_add_text(g, m, "hello", 1.0f), 1);
     check("world: the fewest pieces and one more (2 splits)", pieasr_trie_add_text(g, m, "world", 1.0f), 2);
     check("hello world: one split of hello times two of world", pieasr_trie_add_text(g, m, "hello world", 1.0f), 2);
     check("xyz: no split", pieasr_trie_add_text(g, m, "xyz", 1.0f), -1);
+    check("\xc3\xa9t\xc3\xa9: its one piece and capitalized (\xc3\x89t\xc3\xa9)",
+          pieasr_trie_add_text(g, m, "\xc3\xa9t\xc3\xa9", 1.0f), 2);
+    check("\xc3\xbf: its one piece and capitalized (\xc5\xb8)", pieasr_trie_add_text(g, m, "\xc3\xbf", 1.0f), 2);
     pieasr_trie_build(g);
     int s;
     const int hello[] = { 3 }, wor_ld[] = { 4, 5 }, w_or_ld[] = { 6, 7, 5 }, bare[] = { 8, 9, 7, 5 },
-              hw[] = { 3, 4, 5 }, hw3[] = { 3, 6, 7, 5 };
+              hw[] = { 3, 4, 5 }, hw3[] = { 3, 6, 7, 5 }, ete[] = { 11 }, ydia[] = { 13 };
     check("the trie: hello complete", walk(g, hello, 1, &s) + pq_trie_final(g, s), 1.0);
     check("  ... wor ld complete", walk(g, wor_ld, 2, &s) + pq_trie_final(g, s), 2.0);
     check("  ... w or ld complete", walk(g, w_or_ld, 3, &s) + pq_trie_final(g, s), 3.0);
@@ -115,6 +123,8 @@ static void test_splitter(void)
           walk(g, bare, 4, &s) + pq_trie_final(g, s), 0.0);
     check("  ... hello wor ld complete", walk(g, hw, 3, &s) + pq_trie_final(g, s), 3.0);
     check("  ... hello w or ld complete", walk(g, hw3, 4, &s) + pq_trie_final(g, s), 4.0);
+    check("  ... \xc3\x89t\xc3\xa9 complete", walk(g, ete, 1, &s) + pq_trie_final(g, s), 1.0);
+    check("  ... \xc5\xb8 complete", walk(g, ydia, 1, &s) + pq_trie_final(g, s), 1.0);
     pieasr_trie_free(g);
     free(m);
 }

@@ -9,6 +9,10 @@
 #include <cstddef>
 #include <cstdint>
 
+#if PIEASR_LANG_FR
+#error "voice_control is English only"
+#endif
+
 namespace app {
 
 /* the weights (models/download.py puts them on the card); another size or CRC-32 is refused */

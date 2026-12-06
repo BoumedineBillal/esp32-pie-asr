@@ -125,6 +125,21 @@ shows up to 10 words and 10 sentences.
 
 `firmwares/live_transcriber` (the transcriber alone) builds and flashes the same way.
 
+French: `firmwares/live_transcriber` builds with the French model
+([BoumedineBillal/esp32-pie-asr-kroko-fr](https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-fr), FLEURS
+French test 13.11 % WER) and its activation tables when `PIEASR_LANG=fr` (English when not set), and keeps its
+phrase list in `phrases_fr.txt`; the voice-control demos are English only.
+
+```bash
+python models/download.py --lang fr --card <the microSD card's folder>   # kroko-fr-q24-v1.bin
+cd firmwares/live_transcriber
+idf.py -B build_fr -D SDKCONFIG=build_fr/sdkconfig -D PIEASR_LANG=fr set-target esp32p4
+idf.py -B build_fr -D SDKCONFIG=build_fr/sdkconfig -D PIEASR_LANG=fr -p PORT flash
+```
+
+The host build takes the same option (`cmake -S pieasr/host -B build/host-fr -DPIEASR_LANG=fr`). One build folder per
+language: the option stays in the CMake cache.
+
 The debug build adds a link to a PC over the board's USB High-Speed port (commands, the log, the words,
 screenshots) for the board tests (`debug/tests/run_all.py`, Windows):
 

@@ -39,9 +39,11 @@
 <body>
 <main>
   <h1>esp32-pie-asr</h1>
-  <p class="lead">Live English speech recognition on the ESP32-P4: the board's microphone in, the words on its screen
-    as you speak, with no cloud; and six demos driven by spoken orders. Install it from this page in a few
-    minutes.</p>
+  <p class="lead" id="lead-en">Live English speech recognition on the ESP32-P4: the board's microphone in, the words
+    on its screen as you speak, with no cloud; and six demos driven by spoken orders. Install it from this page in a
+    few minutes.</p>
+  <p class="lead" id="lead-fr" hidden>Live French speech recognition on the ESP32-P4: the board's microphone in, the
+    words on its screen as you speak, with no cloud. Install it from this page in a few minutes.</p>
 
   <h2>What this page does</h2>
   <p>It writes the program (the firmware) into the board's flash memory, from your browser. The browser talks to the
@@ -49,8 +51,8 @@
     drivers, no ESP-IDF, no Python. The firmware file comes from this site; GitHub builds it from the
     <a href="https://github.com/BoumedineBillal/esp32-pie-asr">public source code</a> for each release.</p>
   <p class="note"><strong>It does not put the model on the microSD card.</strong> The browser cannot reach the board's
-    card, and the model (26.65 MB) is too big for the board's flash. You copy it to the card yourself with your
-    computer (step 1); at each start the board reads it from the card into its memory.</p>
+    card, and the model (<span class="size">26.65 MB</span>) is too big for the board's flash. You copy it to the card
+    yourself with your computer (step 1); at each start the board reads it from the card into its memory.</p>
 
   <h2>What you need</h2>
   <ul>
@@ -64,12 +66,16 @@
   </ul>
 
   <h2>Install</h2>
+  <p><label>Language: <select id="lang" autocomplete="off">
+      <option value="en">English</option>
+      <option value="fr" lang="fr">Français</option>
+    </select></label></p>
   <ol class="steps">
     <li>
       <strong>Put the model on the microSD card.</strong>
-      <p>Download it, then copy <code>kroko-en-q24-v1.bin</code> to the top folder of the card (not inside a folder).
-        Put the card in the board's microSD slot.</p>
-      <a class="button" id="model" href="https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-en">Download the model (26.65 MB)</a>
+      <p>Download it, then copy <code class="file">kroko-en-q24-v1.bin</code> to the top folder of the card (not inside
+        a folder). Put the card in the board's microSD slot.</p>
+      <a class="button" id="model" href="https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-en">Download the model (<span class="size">26.65 MB</span>)</a>
     </li>
     <li>
       <strong>Connect the board.</strong>
@@ -80,7 +86,7 @@
       <strong>Install the firmware.</strong>
       <p>Click Install and choose the board in the list (it is named <em>USB JTAG/serial debug unit</em>). Accept to
         erase the board. It takes about a minute; the board then restarts on its own.</p>
-      <esp-web-install-button manifest="manifest.json">
+      <esp-web-install-button id="install" manifest="manifest.json">
         <button slot="activate">Install</button>
         <span slot="unsupported">This browser cannot flash boards: open this page in Chrome or Edge on a computer.</span>
         <span slot="not-allowed">Flashing needs this page over HTTPS.</span>
@@ -88,9 +94,12 @@
     </li>
     <li>
       <strong>Use it.</strong>
-      <p>The board reads the model from the card (about 3 seconds), then shows its home page. Choose <em>Live
-        transcription</em>, press <em>Start microphone</em> and speak English; the words appear a moment after you
-        say them. <em>Voice control</em> has the six demos: open one, press <em>Start mic</em> and say an order.</p>
+      <p id="use-en">The board reads the model from the card (about 3 seconds), then shows its home page. Choose
+        <em>Live transcription</em>, press <em>Start microphone</em> and speak English; the words appear a moment after
+        you say them. <em>Voice control</em> has the six demos: open one, press <em>Start mic</em> and say an order.</p>
+      <p id="use-fr" hidden>The board reads the model from the card (about 3 seconds), then shows <em>Live
+        transcription</em>: press <em>Start microphone</em> and speak French; the words appear a moment after you say
+        them. The six demos are English only: the French firmware has live transcription alone.</p>
     </li>
   </ol>
 
@@ -108,27 +117,45 @@
     <dd>The card is missing or not FAT32. Format it as FAT32 (a card of 32 GB or less), copy the model again,
       restart the board.</dd>
     <dt>The screen says there is no model, or that it is damaged</dt>
-    <dd>Copy <code>kroko-en-q24-v1.bin</code> again to the card's top folder, then restart the board.</dd>
+    <dd>Copy <code class="file">kroko-en-q24-v1.bin</code> again to the card's top folder, then restart the board.</dd>
   </dl>
 
   <footer>
     <a href="https://github.com/BoumedineBillal/esp32-pie-asr">github.com/BoumedineBillal/esp32-pie-asr</a> ·
-    <a href="https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-en">the model on Hugging Face</a> ·
+    <a id="hf" href="https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-en">the model on Hugging Face</a> ·
     by Boumedine Billal
   </footer>
 </main>
 <script>
+  // the firmware and the model of each language; English unless the visitor picks another
+  const LANGS = {
+    en: { manifest: "manifest.json", repo: "BoumedineBillal/esp32-pie-asr-kroko-en",
+          rev: "d97c28a8e35790899e391cce9399829f319dd034", file: "kroko-en-q24-v1.bin", size: "26.65 MB" },
+    fr: { manifest: "manifest_fr.json", repo: "BoumedineBillal/esp32-pie-asr-kroko-fr",
+          rev: "661c360625091bc72d7bf3749c860d96b3d5cb9c", file: "kroko-fr-q24-v1.bin", size: "26.66 MB" },
+  };
+  let lang = LANGS.en;
+  document.getElementById("lang").addEventListener("change", (e) => {
+    lang = LANGS[e.target.value];
+    document.getElementById("install").setAttribute("manifest", lang.manifest);
+    document.getElementById("model").href = `https://huggingface.co/${lang.repo}`;
+    document.getElementById("hf").href = `https://huggingface.co/${lang.repo}`;
+    document.querySelectorAll(".file").forEach((el) => (el.textContent = lang.file));
+    document.querySelectorAll(".size").forEach((el) => (el.textContent = lang.size));
+    document.getElementById("lead-en").hidden = e.target.value !== "en";
+    document.getElementById("lead-fr").hidden = e.target.value !== "fr";
+    document.getElementById("use-en").hidden = e.target.value !== "en";
+    document.getElementById("use-fr").hidden = e.target.value !== "fr";
+  });
   // the model from Hugging Face; config.json first, the file the Hub counts downloads by
-  const REPO = "BoumedineBillal/esp32-pie-asr-kroko-en";
-  const REV = "d97c28a8e35790899e391cce9399829f319dd034";
   document.getElementById("model").addEventListener("click", async (e) => {
     e.preventDefault();
     try {
-      await fetch(`https://huggingface.co/${REPO}/resolve/${REV}/config.json`);
+      await fetch(`https://huggingface.co/${lang.repo}/resolve/${lang.rev}/config.json`);
     } catch (_) {
       // the download goes on without the count
     }
-    location.href = `https://huggingface.co/${REPO}/resolve/${REV}/kroko-en-q24-v1.bin?download=true`;
+    location.href = `https://huggingface.co/${lang.repo}/resolve/${lang.rev}/${lang.file}?download=true`;
   });
 </script>
 </body>

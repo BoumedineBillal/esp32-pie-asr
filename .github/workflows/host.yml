@@ -19,6 +19,18 @@ jobs:
       - name: unit tests
         run: ctest --test-dir build/host --output-on-failure
 
+  tests-fr:
+    # the French build (PIEASR_LANG=fr: the French tables)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: |
+          cmake -S pieasr/host -B build/host-fr -DPIEASR_LANG=fr
+          cmake --build build/host-fr -j
+      - name: unit tests
+        run: ctest --test-dir build/host-fr --output-on-failure
+
   voice-rules:
     # the six demos' rules and worlds (components/voice_rules/host)
     runs-on: ubuntu-latest

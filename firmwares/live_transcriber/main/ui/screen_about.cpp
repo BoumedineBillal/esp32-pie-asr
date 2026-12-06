@@ -11,6 +11,15 @@
 namespace ui {
 
 static char s_now[200];
+/* the model of this build's language (PIEASR_LANG) */
+#if PIEASR_LANG_FR
+static constexpr const char *MODEL = "Kroko by Banafo, 65.7M parameters, its weights brought from 71 MB to 26.66 MB in "
+                                     "2 and 4 bits without retraining. FLEURS French test: 13.11 % of the words wrong.";
+#else
+static constexpr const char *MODEL = "Kroko by Banafo, 65.7M parameters, its weights brought from 71 MB to 26.65 MB in "
+                                     "2 and 4 bits without retraining. LibriSpeech test-clean: 4.34 % of the words "
+                                     "wrong.";
+#endif
 
 bool about_changed()
 {
@@ -41,8 +50,7 @@ void draw_about(Painter &p)
         const char *label, *text;
     };
     const Row rows[] = {
-        {"Model", "Kroko by Banafo, 65.7M parameters, its weights brought from 71 MB to 26.65 MB in 2 and 4 bits "
-                  "without retraining. LibriSpeech test-clean: 4.34 % of the words wrong."},
+        {"Model", MODEL},
         {"Engine", "1.28 s of audio computed in 0.90 s on both cores, with integer arithmetic and hand-written PIE "
                    "SIMD kernels. The chip's output is the same, bit for bit, as the engine's on a PC."},
         {"Streaming", "One encoder step per 1.28 s with caches of fixed size: the memory stays the same however long "
