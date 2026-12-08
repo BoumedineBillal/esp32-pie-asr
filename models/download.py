@@ -5,6 +5,7 @@
 
     python models/download.py                    models/kroko-en-q24-v1.bin (skipped when it is there and right)
     python models/download.py --card E:\\         the same, then copied to the SD card's top folder and read back
+    python models/download.py --lang fr          models/kroko-fr-q24-v1.bin, for a firmware built with PIEASR_LANG=fr
 
 The firmware reads the file from the card's top folder at boot and refuses another size or CRC-32 (app.hpp).
 Needs Python 3.8 or newer, nothing else.
@@ -24,6 +25,11 @@ FILE = "kroko-en-q24-v1.bin"
 BYTES = 26651392
 CRC = 0xbd3ff13c
 SHA256 = "52673e74be9b44948640c6652ce8fd5b2b1b1faa4a66f3f8e43105405a38ce9f"
+# the French model (--lang fr): REPO, REVISION, FILE, BYTES, CRC, SHA256
+FR = ("BoumedineBillal/esp32-pie-asr-kroko-fr",
+      "661c360625091bc72d7bf3749c860d96b3d5cb9c",   # the upload of kroko-fr-q24-v1
+      "kroko-fr-q24-v1.bin", 26657152, 0x2fa451ef,
+      "3d0465368a670bb6f6a7555aa374d54935d82aeac2fc7f334e1a4bc995dfe9f6")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -74,11 +80,17 @@ def download(dst, revision):
 
 
 def main():
+    global REPO, REVISION, FILE, BYTES, CRC, SHA256
     ap = argparse.ArgumentParser()
     ap.add_argument("--card", help="the SD card's top folder (e.g. E:\\ or /media/sd): the file is copied there")
     ap.add_argument("--out", default=HERE, help="where the file is kept (default: this folder)")
+    ap.add_argument("--lang", default="en", choices=("en", "fr"), help="the model's language (default: en)")
     ap.add_argument("--revision", default=REVISION, help="the Hugging Face revision")
     a = ap.parse_args()
+    if a.lang == "fr":
+        if a.revision == REVISION:
+            a.revision = FR[1]
+        REPO, REVISION, FILE, BYTES, CRC, SHA256 = FR
 
     path = os.path.join(a.out, FILE)
     if right(path):

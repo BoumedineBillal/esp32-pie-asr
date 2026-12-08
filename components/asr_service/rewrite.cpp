@@ -32,11 +32,28 @@ static int s_npend;
 
 static bool is_tail_punct(char c) { return c == '.' || c == ',' || c == '?' || c == '!' || c == ';' || c == ':'; }
 
+/* a byte in lower case: A-Z, and in UTF-8 U+00C0-U+00DE (but U+00D7), U+0152 and U+0178 (French accents, OE and
+ * Y diaeresis: U+0178 to U+00FF, both two bytes) */
+static char lower(unsigned char prev, unsigned char c, unsigned char next)
+{
+    if (c >= 'A' && c <= 'Z')
+        return static_cast<char>(c - 'A' + 'a');
+    if (prev == 0xc3 && c >= 0x80 && c <= 0x9e && c != 0x97)
+        return static_cast<char>(c + 0x20);
+    if (prev == 0xc5 && c == 0x92)
+        return static_cast<char>(c + 1);
+    if (c == 0xc5 && next == 0xb8)
+        return static_cast<char>(0xc3);
+    if (prev == 0xc5 && c == 0xb8)
+        return static_cast<char>(0xbf);
+    return static_cast<char>(c);
+}
+
 static void normalize(const char *in, char *out, size_t cap)
 {
     size_t n = 0;
     for (; in[n] && n + 1 < cap; n++)
-        out[n] = (in[n] >= 'A' && in[n] <= 'Z') ? static_cast<char>(in[n] - 'A' + 'a') : in[n];
+        out[n] = lower(n ? in[n - 1] : 0, in[n], in[n + 1]);
     while (n > 0 && is_tail_punct(out[n - 1]))
         n--;
     out[n] = 0;

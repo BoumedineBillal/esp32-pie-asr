@@ -224,6 +224,27 @@ int pieasr_trie_add_text(pieasr_trie_t *g, const pieasr_model_t *m, const char *
     return r;
 }
 
+// a word's first letter in capitals, in place: a-z, and in UTF-8 U+00E0-U+00FE (but U+00F7), U+00FF and U+0153
+// (French accents, y diaeresis and oe); 0 when it starts otherwise
+static int capitalize(char *w)
+{
+    unsigned char *u = (unsigned char *)w;
+    if (u[0] >= 'a' && u[0] <= 'z') {
+        u[0] = (unsigned char)(u[0] - 'a' + 'A');
+        return 1;
+    }
+    if ((u[0] == 0xc3 && u[1] >= 0xa0 && u[1] <= 0xbe && u[1] != 0xb7) || (u[0] == 0xc5 && u[1] == 0x93)) {
+        u[1] = (unsigned char)(u[1] - (u[0] == 0xc3 ? 0x20 : 1));
+        return 1;
+    }
+    if (u[0] == 0xc3 && u[1] == 0xbf) {   // U+0178, two bytes too
+        u[0] = 0xc5;
+        u[1] = 0xb8;
+        return 1;
+    }
+    return 0;
+}
+
 static int add_text(pieasr_trie_t *g, const pieasr_model_t *m, const char *text, float bonus, text_work_t *wk)
 {
     char buf[PIEASR_PHRASE_TEXT];
@@ -243,14 +264,11 @@ static int add_text(pieasr_trie_t *g, const pieasr_model_t *m, const char *text,
     splits_t *sp = wk->sp;
     int added = 0;
     for (int cap = 0; cap < 2; cap++) {   // the first word as written, then capitalized (a sentence's start)
-        if (cap && !(words[0][0] >= 'a' && words[0][0] <= 'z')) {
-            break;
-        }
         for (int i = 0; i < nw; i++) {
             char wb[PIEASR_PHRASE_TEXT];
             strcpy(wb, words[i]);
-            if (i == 0 && cap) {
-                wb[0] = (char)(wb[0] - 'a' + 'A');
+            if (i == 0 && cap && !capitalize(wb)) {
+                return added;
             }
             split_word(m, wb, (int)strlen(wb), &sp[i]);
             if (!sp[i].count) {

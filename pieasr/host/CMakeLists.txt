@@ -3,7 +3,7 @@
 
 # The engine on the host (x86-64 Linux): the same C as the chip with the kernels' C references instead of the PIE
 # assembly, the transcribe tool and the host tests.
-#   cmake -S pieasr/host -B build/host [-DPIEASR_WEIGHTS=<weights file>]
+#   cmake -S pieasr/host -B build/host [-DPIEASR_WEIGHTS=<weights file>] [-DPIEASR_LANG=fr]
 #   cmake --build build/host && ctest --test-dir build/host
 # -ffp-contract=off: no fused multiply-adds, so the host and the chip round alike (every result bit for bit).
 cmake_minimum_required(VERSION 3.16)
@@ -12,8 +12,16 @@ project(pieasr_host C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
 set(PIEASR_WEIGHTS "" CACHE FILEPATH "the model's weights file (for the golden test)")
+set(PIEASR_LANG en CACHE STRING "the model's language: en or fr (its activation tables)")
 
 set(E ${CMAKE_CURRENT_LIST_DIR}/..)
+if(PIEASR_LANG STREQUAL "en")
+    set(tables ${E}/src/math/tables)
+elseif(PIEASR_LANG STREQUAL "fr")
+    set(tables ${E}/src/math/tables/fr)
+else()
+    message(FATAL_ERROR "PIEASR_LANG: en or fr, not ${PIEASR_LANG}")
+endif()
 add_library(pieasr STATIC
     ${E}/src/model.c
     ${E}/src/weights/weights_file.c
@@ -38,9 +46,9 @@ add_library(pieasr STATIC
     ${E}/src/features/fbank.c
     ${E}/src/math/fastmath.c
     ${E}/src/math/tables/levels.c
-    ${E}/src/math/tables/scales.c
-    ${E}/src/math/tables/act.c
-    ${E}/src/math/tables/actch.c
+    ${tables}/scales.c
+    ${tables}/act.c
+    ${tables}/actch.c
     ${E}/src/kernels/linear_ref.c
     ${E}/src/kernels/linear_pie.c
     ${E}/src/kernels/linear_int.c
@@ -71,6 +79,7 @@ endforeach()
 add_test(NAME search COMMAND test_search)
 add_test(NAME phrases COMMAND test_phrases)
 add_test(NAME math COMMAND test_math)
-if(PIEASR_WEIGHTS)
+# the golden clips are English (LibriSpeech)
+if(PIEASR_WEIGHTS AND PIEASR_LANG STREQUAL "en")
     add_test(NAME golden COMMAND test_golden ${PIEASR_WEIGHTS} ${E}/tests/data)
 endif()

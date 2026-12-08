@@ -3,6 +3,14 @@
 
 # The engine as an ESP-IDF component (ESP32-P4): the C sources, the PIE kernels in place of their C references, the
 # two-core runtime. host/CMakeLists.txt builds the same sources for the host with the C references.
+# The language (idf.py -D PIEASR_LANG=fr, English when not set) picks the activation tables, measured with its model.
+if(NOT DEFINED PIEASR_LANG OR PIEASR_LANG STREQUAL "en")
+    set(tables src/math/tables)
+elseif(PIEASR_LANG STREQUAL "fr")
+    set(tables src/math/tables/fr)
+else()
+    message(FATAL_ERROR "PIEASR_LANG: en or fr, not ${PIEASR_LANG}")
+endif()
 idf_component_register(
     SRCS
         src/model.c
@@ -28,9 +36,9 @@ idf_component_register(
         src/features/fbank.c
         src/math/fastmath.c
         src/math/tables/levels.c
-        src/math/tables/scales.c
-        src/math/tables/act.c
-        src/math/tables/actch.c
+        ${tables}/scales.c
+        ${tables}/act.c
+        ${tables}/actch.c
         src/kernels/linear_ref.c
         src/kernels/linear_pie.c
         src/kernels/linear_int.c
@@ -51,3 +59,7 @@ idf_component_register(
 target_compile_options(${COMPONENT_LIB} PRIVATE -O2 -ffp-contract=off)
 # the kernels from pie/*.S
 target_compile_definitions(${COMPONENT_LIB} PRIVATE PQ_HAVE_PIE=1)
+# the apps' language (app.hpp: the model and phrase list files; the UI texts)
+if(PIEASR_LANG STREQUAL "fr")
+    target_compile_definitions(${COMPONENT_LIB} PUBLIC PIEASR_LANG_FR=1)
+endif()

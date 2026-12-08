@@ -1,0 +1,6 @@
+# Phrases: while they are on, the recogniser listens harder for these words and sentences (the Phrases screen
+# switches each one, and all of them). One word or sentence per line; a line starting with # is a note.
+# When the model writes a word differently from how it should look, write the look first, then " = " and how the
+# model writes it (as it hears it), more ways after " | ". The screen shows at most 10 words and 10 sentences.
+# The apostrophe is ’ (U+2019, as in l’heure), not ': the model writes only that one.
+# No French phrases yet: add yours below.

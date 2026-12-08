@@ -8,7 +8,12 @@ set(srcs "app_main.cpp" "settings.cpp" "ui/ui.cpp" "ui/screen_live.cpp" "ui/scre
 if(CONFIG_LIVE_TRANSCRIBER_DEBUG_LINK)
     list(APPEND srcs "../debug/commands.cpp")
 endif()
+# the phrase list in the model's language (-D PIEASR_LANG=fr)
+set(phrases "../phrases/default.txt")
+if(PIEASR_LANG STREQUAL "fr")
+    set(phrases "../phrases/fr/default.txt")
+endif()
 idf_component_register(SRCS ${srcs}
                        INCLUDE_DIRS "."
-                       EMBED_TXTFILES "../phrases/default.txt"
+                       EMBED_TXTFILES ${phrases}
                        PRIV_REQUIRES asr_service p4lcd pclink esp_timer heap nvs_flash)
