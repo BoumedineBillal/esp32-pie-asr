@@ -34,6 +34,12 @@ voice-control demos. The transcriber's numbers were measured with
 [`firmwares/live_transcriber`](firmwares/live_transcriber), the transcriber alone on the same engine, where the
 engine's board tests are.
 
+## News
+- [2026/12/8] [v1.1](https://github.com/BoumedineBillal/esp32-pie-asr/releases/tag/v1.1): French. A French live transcriber, selectable on the [install page](https://boumedinebillal.github.io/esp32-pie-asr/), with its weights on [Hugging Face](https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-fr). Thanks to [JasonMejane](https://github.com/JasonMejane) for the French build ([#2](https://github.com/BoumedineBillal/esp32-pie-asr/pull/2)).
+- [2026/12/3] Kroko French quantized for the ESP32-P4X: [esp32-pie-asr-kroko-fr](https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-fr).
+- [2026/10/28] The paper is on arXiv: [2610.38739](https://arxiv.org/abs/2610.38739).
+- [2026/10/25] [v1.0](https://github.com/BoumedineBillal/esp32-pie-asr/releases/tag/v1.0): first public release. Live English speech recognition and six voice-control demos.
+
 ## Compared
 
 | | Parameters | Weights | Runs on | Streaming | test-clean | test-other | Speed |
