@@ -66,6 +66,21 @@ Where the accuracy goes, test-clean:
 
 The 2/4-bit weights cost about half a point; the integer arithmetic on the chip costs nothing.
 
+French (`PIEASR_LANG=fr`), on the PC, on all 2426 clips (10.1 h, 18 speakers) of Multilingual LibriSpeech (MLS)
+French test:
+
+| | WER | 95 % interval, clips | 95 % interval, speakers | MLS's own words | without accents | CER |
+|---|---|---|---|---|---|---|
+| greedy | 8.59 % | 8.33 to 8.89 % | 7.65 to 9.72 % | 9.14 % | 8.36 % | 3.46 % |
+| beam 4 | **8.44 %** | 8.17 to 8.73 % | 7.48 to 9.56 % | 8.98 % | 8.21 % | 3.37 % |
+
+The texts are compared after `wer.py --norm fr`: NFC, lower case, one apostrophe for its variants, elisions and
+hyphenated words split (`l'homme` as `l'` `homme`, `dit-il` as `dit` `il`), punctuation removed, accents kept. MLS's
+own words: elisions and hyphenated words kept whole, split on spaces only. Beam 4 is better by 0.15 point (95 %
+interval 0.08 to 0.22 over the clips, 0.06 to 0.24 over the speakers). The speakers' interval resamples only 18
+speakers, too few for it to be trusted: it tends to be too narrow. The audio is Hugging Face's Opus copy of MLS, not
+OpenSLR's FLAC, so the numbers may differ a little from the FLAC's.
+
 ## Phrases
 
 A text file on the SD card lists words and sentences to listen for; a word the model spells differently gets its
@@ -186,6 +201,8 @@ cmake -S pieasr/host -B build/host -DPIEASR_WEIGHTS=$PWD/models/kroko-en-q24-v1.
 cmake --build build/host && ctest --test-dir build/host          # unit tests and the 8 golden clips
 python tools/eval/get_librispeech.py --set test-clean            # 2620 clips; --set test-other: 2939
 bash tools/eval/run_wer.sh data/test-clean int+beam4             # the chip's configuration, on the PC
+python tools/eval/get_mls.py --split test                        # MLS French test: 2426 clips
+PIEASR_LANG=fr bash tools/eval/run_wer.sh data/mls-french-test   # the French model, --norm fr
 bash pieasr/tests/target/run.sh                                  # every PIE kernel against its C reference, on the board
 ```
 
@@ -200,6 +217,8 @@ bash pieasr/tests/target/run.sh                                  # every PIE ker
 - [Cactus Quants](https://docs.cactuscompute.com/latest/docs/cactus_quants/) by Cactus Compute: the weight format
   (Hadamard-rotated groups of 128, Lloyd-Max levels).
 - [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0): the 8 test clips in `pieasr/tests/data` and the WER sets.
+- [Multilingual LibriSpeech](https://www.openslr.org/94) (CC BY 4.0, Pratap et al., 2020): the French WER sets, from
+  Hugging Face's Opus copy ([facebook/multilingual_librispeech](https://huggingface.co/datasets/facebook/multilingual_librispeech)).
 - [Piper](https://github.com/rhasspy/piper) and its voices: the text-to-speech test clips (made by the tests'
   scripts, not in the repo).
 - Espressif: ESP-IDF, and the ES8311 and EK79007 register values (Apache-2.0).
