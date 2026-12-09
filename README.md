@@ -217,6 +217,8 @@ bash pieasr/tests/target/run.sh                                  # every PIE ker
 - [Cactus Quants](https://docs.cactuscompute.com/latest/docs/cactus_quants/) by Cactus Compute: the weight format
   (Hadamard-rotated groups of 128, Lloyd-Max levels).
 - [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0): the 8 test clips in `pieasr/tests/data` and the WER sets.
+- [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0): the 8 French test clips in
+  `pieasr/tests/data_fr`.
 - [Multilingual LibriSpeech](https://www.openslr.org/94) (CC BY 4.0, Pratap et al., 2020): the French WER sets, from
   Hugging Face's Opus copy ([facebook/multilingual_librispeech](https://huggingface.co/datasets/facebook/multilingual_librispeech)).
 - [Piper](https://github.com/rhasspy/piper) and its voices: the text-to-speech test clips (made by the tests'

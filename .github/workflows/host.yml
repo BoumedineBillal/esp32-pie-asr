@@ -60,3 +60,21 @@ jobs:
           cmake --build build/host -j
       - name: golden test
         run: ctest --test-dir build/host --output-on-failure -R golden
+
+  golden-fr:
+    # the 8 French clips' encoder CRCs and texts (pieasr/tests/data_fr/golden.json) with the published French weights
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: models/kroko-fr-q24-v1.bin
+          key: model-kroko-fr-q24-v1
+      - name: model
+        run: python3 models/download.py --lang fr
+      - name: build
+        run: |
+          cmake -S pieasr/host -B build/host-fr -DPIEASR_LANG=fr -DPIEASR_WEIGHTS=$PWD/models/kroko-fr-q24-v1.bin
+          cmake --build build/host-fr -j
+      - name: golden test
+        run: ctest --test-dir build/host-fr --output-on-failure -R golden
