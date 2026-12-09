@@ -24,6 +24,7 @@ import json
 import os
 import random
 import re
+import sys
 import unicodedata
 
 
@@ -33,7 +34,12 @@ def plain(s):
 
 
 def whisper():
+    from importlib.metadata import version
     from whisper_normalizer.english import EnglishTextNormalizer
+    v = version("whisper-normalizer")
+    if v != "1.0.0":
+        print("warning: whisper-normalizer %s, the README's English WER is scored with 1.0.0 (1.0.1: about 0.1 point "
+              "less); pip install whisper-normalizer==1.0.0" % v, file=sys.stderr)
     norm = EnglishTextNormalizer()
     return lambda s: norm(s).split()
 

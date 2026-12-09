@@ -53,7 +53,8 @@ engine's board tests are.
 | [ESP-SR MultiNet](https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/speech_command_recognition/README.html) | | | ESP32-S3 | | a fixed list of up to 200 commands, not open vocabulary | | |
 
 esp32-pie-asr and Kroko as released: measured here on all 2620 / 2939 clips with Whisper's English text normalizer
-(Kroko with sherpa-onnx 1.13.8, the same beam width, 2 s of silence after each clip so its last chunk is decoded).
+(whisper-normalizer 1.0.0; Kroko with sherpa-onnx 1.13.8, the same beam width, 2 s of silence after each clip so its
+last chunk is decoded).
 The others: as their authors publish them.
 
 Where the accuracy goes, test-clean:
