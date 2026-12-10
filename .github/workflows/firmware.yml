@@ -30,11 +30,12 @@ jobs:
           command: idf.py -D SDKCONFIG_DEFAULTS="${{ matrix.config.defaults }}" build
 
   build-fr:
-    # the French build: live_transcriber only (the voice_control demos are English)
+    # the French builds (voice_control's demos stay English, their tile disabled)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        firmware: [voice_control, live_transcriber]
         config:
           - name: release
             defaults: sdkconfig.defaults
@@ -42,12 +43,12 @@ jobs:
             defaults: sdkconfig.defaults;sdkconfig.debug
     steps:
       - uses: actions/checkout@v4
-      - name: live_transcriber fr (${{ matrix.config.name }})
+      - name: ${{ matrix.firmware }} fr (${{ matrix.config.name }})
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v6.1
           target: esp32p4
-          path: firmwares/live_transcriber
+          path: firmwares/${{ matrix.firmware }}
           command: idf.py -B build_fr -D PIEASR_LANG=fr -D SDKCONFIG_DEFAULTS="${{ matrix.config.defaults }}" build
 
   kernel-test:

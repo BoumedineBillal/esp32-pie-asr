@@ -11,9 +11,14 @@ set(srcs "app_main.cpp" "settings.cpp" "demo.cpp" "ui/ui.cpp" "ui/icons.cpp" "ui
 if(CONFIG_VOICE_CONTROL_DEBUG_LINK)
     list(APPEND srcs "../debug/commands.cpp")
 endif()
+# the transcriber's phrase list in the model's language (-D PIEASR_LANG=fr)
+set(phrases "../phrases/default.txt")
+if(PIEASR_LANG STREQUAL "fr")
+    set(phrases "../phrases/fr/default.txt")
+endif()
 idf_component_register(SRCS ${srcs}
                        INCLUDE_DIRS "."
-                       EMBED_TXTFILES "../phrases/default.txt" "../phrases/vacuum.txt" "../phrases/smarthome.txt"
+                       EMBED_TXTFILES ${phrases} "../phrases/vacuum.txt" "../phrases/smarthome.txt"
                                       "../phrases/car.txt" "../phrases/factory.txt" "../phrases/kitchen.txt"
                                       "../phrases/presenter.txt"
                        PRIV_REQUIRES asr_service p4lcd pclink voice_rules esp_timer heap nvs_flash)

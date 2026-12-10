@@ -6,7 +6,7 @@
     {
       "chipFamily": "ESP32-P4",
       "chipVariant": "rev300",
-      "parts": [{ "path": "live_transcriber_fr.bin", "offset": 0 }]
+      "parts": [{ "path": "voice_control_fr.bin", "offset": 0 }]
     }
   ]
 }
