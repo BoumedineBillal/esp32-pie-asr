@@ -147,14 +147,15 @@ shows up to 10 words and 10 sentences.
 
 `firmwares/live_transcriber` (the transcriber alone) builds and flashes the same way.
 
-French: `firmwares/live_transcriber` builds with the French model
+French: both firmwares build with the French model
 ([BoumedineBillal/esp32-pie-asr-kroko-fr](https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-fr), FLEURS
-French test 13.11 % WER) and its activation tables when `PIEASR_LANG=fr` (English when not set), and keeps its
-phrase list in `phrases_fr.txt`; the voice-control demos are English only.
+French test 13.11 % WER) and its activation tables when `PIEASR_LANG=fr` (English when not set), and keep the
+transcriber's phrase list in `phrases_fr.txt`. The voice-control demos are English only: in French their tile is
+disabled ("English only") and their phrase lists are not written.
 
 ```bash
 python models/download.py --lang fr --card <the microSD card's folder>   # kroko-fr-q24-v1.bin
-cd firmwares/live_transcriber
+cd firmwares/voice_control
 idf.py -B build_fr -D SDKCONFIG=build_fr/sdkconfig -D PIEASR_LANG=fr set-target esp32p4
 idf.py -B build_fr -D SDKCONFIG=build_fr/sdkconfig -D PIEASR_LANG=fr -p PORT flash
 ```

@@ -36,6 +36,12 @@ static int64_t s_fade_until;
 static int s_fade_y0 = 1 << 30, s_fade_y1 = -1, s_caret_y0, s_caret_y1;
 
 static constexpr int SEP_H = 20;
+/* this build's language (PIEASR_LANG) */
+#if PIEASR_LANG_FR
+static constexpr const char *HINT_LISTENING = "Listening: speak French into the board's microphone.";
+#else
+static constexpr const char *HINT_LISTENING = "Listening: speak English into the board's microphone.";
+#endif
 static float text_px() { return settings::get().text_size == 0 ? 26.0f : settings::get().text_size == 1 ? 32.0f : 40.0f; }
 static int line_h() { return static_cast<int>(text_px() * 1.55f + 0.5f); }
 static int gutter() { return settings::get().timestamps ? 76 : 0; }
@@ -195,8 +201,7 @@ void draw_text_area(Painter &p, int64_t now)
     const Rect band = p.area();
     if (!nw && !tent[0]) {
         p.fit({R_TEXT.x, R_TEXT.y + 6, R_TEXT.w, 40},
-              st == asr::LISTENING ? "Listening: speak English into the board's microphone."
-                                   : "Press \"Start microphone\" and speak.",
+              st == asr::LISTENING ? HINT_LISTENING : "Press \"Start microphone\" and speak.",
               style(22, theme->muted), "text.hint");
     }
     /* the pieces that meet this band */

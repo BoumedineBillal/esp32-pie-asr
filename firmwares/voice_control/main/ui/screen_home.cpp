@@ -3,13 +3,28 @@
 
 /*
  * Home (two tiles: the transcriber, voice control) and the demos' page (a card per demo). The tiles and cards are
- * buttons laid out in ui.cpp; drawn here, with an accent border while pressed.
+ * buttons laid out in ui.cpp; drawn here, with an accent border while pressed, faded while disabled (voice control in
+ * French).
  */
 #include <cstdio>
 #include "demo.hpp"
 #include "ui_internal.hpp"
 
 namespace ui {
+
+/* this build's language (PIEASR_LANG): the demos' words are English */
+#if PIEASR_LANG_FR
+static constexpr const char *DEMOS_LINE = "English only";
+static constexpr const char *FOOT = "13.11 % WER on FLEURS French, 0.70x real time, 26.66 MB of 2/4-bit weights, "
+                                    "github.com/BoumedineBillal/esp32-pie-asr";
+#else
+static constexpr const char *DEMOS_LINE = "Say a command, see the action and what triggered it";
+static constexpr const char *FOOT = "4.34 % WER on LibriSpeech, 0.70x real time, 26.65 MB of 2/4-bit weights, "
+                                    "github.com/BoumedineBillal/esp32-pie-asr";
+#endif
+
+/* a disabled tile's colour: faded into the background (as a disabled button's) */
+static Color tile_color(Color c, bool on) { return on ? c : pu::mix(theme->bg, c, 0.45f); }
 
 void draw_home_header(Painter &p)
 {
@@ -25,7 +40,7 @@ void draw_home_header(Painter &p)
     p.rect(0, 67, W, 1, theme->line);
 }
 
-static void tags(Painter &p, int cx, int y, const char *const *t, int n)
+static void tags(Painter &p, int cx, int y, const char *const *t, int n, bool on)
 {
     int w[4], total = 0;
     for (int i = 0; i < n; i++) {
@@ -34,7 +49,7 @@ static void tags(Painter &p, int cx, int y, const char *const *t, int n)
     }
     int x = cx - total / 2;
     for (int i = 0; i < n; i++) {
-        pu::pill(p, x, y, 28, t[i], theme->soft, theme->muted, 14);
+        pu::pill(p, x, y, 28, t[i], tile_color(theme->soft, on), tile_color(theme->muted, on), 14);
         x += w[i] + 8;
     }
 }
@@ -55,26 +70,24 @@ void draw_home(Painter &p)
     const Tile tiles[2] = {
         {B_TILE_LIVE, "Live transcription", "Speak, and every word appears on the screen",
          {"open vocabulary", "beam search", "phrases"}, icon_transcribe},
-        {B_TILE_DEMOS, "Voice control", "Say a command, see the action and what triggered it",
-         {"six demos", "no training", "word rules"}, icon_control},
+        {B_TILE_DEMOS, "Voice control", DEMOS_LINE, {"six demos", "no training", "word rules"}, icon_control},
     };
     for (const Tile &t : tiles) {
         const Rect r = buttons[t.id].r;
-        const bool down = buttons[t.id].pressed;
-        p.roundFrame(r.x, r.y, r.w, r.h, 18, down ? theme->accent : theme->line, theme->panel, down ? 2 : 1);
+        const bool down = buttons[t.id].pressed, on = buttons[t.id].enabled;
+        p.roundFrame(r.x, r.y, r.w, r.h, 18, down ? theme->accent : tile_color(theme->line, on),
+                     tile_color(theme->panel, on), down ? 2 : 1);
         const int cx = r.x + r.w / 2;
-        const Color tint = pu::mix(theme->panel, theme->accent, 0.16f);
+        const Color tint = tile_color(pu::mix(theme->panel, theme->accent, 0.16f), on);
         p.round(cx - 80, r.y + 34, 160, 128, 24, tint);
-        t.icon(p, cx, r.y + 98, theme->accent, tint);
-        p.fit({r.x + 16, r.y + 178, r.w - 32, 40}, t.name, style(27, theme->ink, true, Align::CENTER, VAlign::MIDDLE),
-              "home.tile");
+        t.icon(p, cx, r.y + 98, tile_color(theme->accent, on), tint);
+        p.fit({r.x + 16, r.y + 178, r.w - 32, 40}, t.name,
+              style(27, tile_color(theme->ink, on), true, Align::CENTER, VAlign::MIDDLE), "home.tile");
         p.fit({r.x + 16, r.y + 218, r.w - 32, 28}, t.line,
-              style(16, theme->muted, false, Align::CENTER, VAlign::MIDDLE), "home.line");
-        tags(p, cx, r.y + 266, t.tags, 3);
+              style(16, tile_color(theme->muted, on), false, Align::CENTER, VAlign::MIDDLE), "home.line");
+        tags(p, cx, r.y + 266, t.tags, 3, on);
     }
-    p.fit({24, 532, W - 48, 30},
-          "4.34 % WER on LibriSpeech, 0.70x real time, 26.65 MB of 2/4-bit weights, github.com/BoumedineBillal/esp32-pie-asr",
-          style(14, theme->faint, false, Align::CENTER, VAlign::MIDDLE), "home.foot");
+    p.fit({24, 532, W - 48, 30}, FOOT, style(14, theme->faint, false, Align::CENTER, VAlign::MIDDLE), "home.foot");
 }
 
 void draw_demos(Painter &p)

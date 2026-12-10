@@ -35,12 +35,15 @@ extern "C" void app_main(void)
     c.model_crc = app::MODEL_CRC;
     c.phrases_file = app::PHRASES_FILE;
     c.default_phrases = default_phrases_start;
+    /* the demos' lists: English builds only (the demos' words are English) */
+#if !PIEASR_LANG_FR
     const char *const defaults[6] = {vacuum_phrases_start,  smarthome_phrases_start, car_phrases_start,
                                      factory_phrases_start, kitchen_phrases_start,   presenter_phrases_start};
     for (int i = 0; i < 6; i++) { /* list 1 + i: demo i's */
         c.more_phrase_files[i] = app::DEMO_PHRASE_FILES[i];
         c.more_default_phrases[i] = defaults[i];
     }
+#endif
     c.beam = 4;
     asr::configure(c);
 #if CONFIG_VOICE_CONTROL_DEBUG_LINK

@@ -39,6 +39,13 @@ pu::Scroll hist_view = {R_HIST_TEXT, 0};
 bool saving;
 uint32_t saved_gen = 0xffffffff;
 
+/* the demos' words are English: in another language (PIEASR_LANG) their tile is faded and takes no touch */
+#if PIEASR_LANG_FR
+static constexpr bool DEMOS_ON = false;
+#else
+static constexpr bool DEMOS_ON = true;
+#endif
+
 static p4lcd::Display s_lcd;
 static p4lcd::Touch s_touch;
 static pu::Renderer s_ren;
@@ -119,7 +126,7 @@ static void layout_buttons()
     /* the pages' own (drawn by their pages: the label is not used for the tiles and cards) */
     buttons[B_HOME] = make({16, 13, 44, 42}, "", Kind::NORMAL);
     buttons[B_TILE_LIVE] = make({52, 178, 440, 330}, "", Kind::NORMAL);
-    buttons[B_TILE_DEMOS] = make({532, 178, 440, 330}, "", Kind::NORMAL);
+    buttons[B_TILE_DEMOS] = make({532, 178, 440, 330}, "", Kind::NORMAL, DEMOS_ON);
     for (int i = 0; i < demo::COUNT; i++)
         buttons[B_CARD0 + i] = make(card_rect(i), "", Kind::NORMAL);
     buttons[B_DEMO_MIC] = make({W - 16 - 150, 13, 150, 42}, listening_now() ? "Stop mic" : "Start mic",
