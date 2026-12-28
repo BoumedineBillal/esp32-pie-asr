@@ -48,6 +48,27 @@
     esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 15
 .endm
 
+// same as MAC16, with numeric label \lbl placed on the final 32-bit instruction for esp.lp.setup
+.macro MAC16_END x, lbl
+    esp.vsmulas.s8.qacc.ld.incp q0, s0, q0, \x, 0
+    esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 1
+    esp.vsmulas.s8.qacc.ld.incp q0, s0, q0, \x, 2
+    esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 3
+    esp.vsmulas.s8.qacc.ld.incp q0, s0, q0, \x, 4
+    esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 5
+    esp.vsmulas.s8.qacc.ld.incp q0, s0, q0, \x, 6
+    esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 7
+    esp.vsmulas.s8.qacc.ld.incp q0, s0, q0, \x, 8
+    esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 9
+    esp.vsmulas.s8.qacc.ld.incp q0, s0, q0, \x, 10
+    esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 11
+    esp.vsmulas.s8.qacc.ld.incp q0, s0, q0, \x, 12
+    esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 13
+    esp.vsmulas.s8.qacc.ld.incp q0, s0, q0, \x, 14
+\lbl:
+    esp.vsmulas.s8.qacc.ld.incp q1, s0, q1, \x, 15
+.endm
+
 // 8 gathers of 32-bit table entries at \base + 4 idx, idx the u16 lanes 0..7 of \idx: lanes 0-3 into \lo, 4-7 into \hi
 .macro GATHER8 lo, hi, idx, base
     esp.ldxq.32     \lo, \idx, \base, 0, 0
@@ -58,6 +79,27 @@
     esp.ldxq.32     \hi, \idx, \base, 1, 5
     esp.ldxq.32     \hi, \idx, \base, 2, 6
     esp.ldxq.32     \hi, \idx, \base, 3, 7
+.endm
+
+// 16 gathers of 32-bit table entries interleaved across 4 destination registers (avoiding back-to-back WAW on one QR):
+// \idx0 u16 lanes 0..3 -> \d0, 4..7 -> \d1; \idx1 u16 lanes 0..3 -> \d2, 4..7 -> \d3
+.macro GATHER16_IL d0, d1, d2, d3, idx0, idx1, base
+    esp.ldxq.32     \d0, \idx0, \base, 0, 0
+    esp.ldxq.32     \d1, \idx0, \base, 0, 4
+    esp.ldxq.32     \d2, \idx1, \base, 0, 0
+    esp.ldxq.32     \d3, \idx1, \base, 0, 4
+    esp.ldxq.32     \d0, \idx0, \base, 1, 1
+    esp.ldxq.32     \d1, \idx0, \base, 1, 5
+    esp.ldxq.32     \d2, \idx1, \base, 1, 1
+    esp.ldxq.32     \d3, \idx1, \base, 1, 5
+    esp.ldxq.32     \d0, \idx0, \base, 2, 2
+    esp.ldxq.32     \d1, \idx0, \base, 2, 6
+    esp.ldxq.32     \d2, \idx1, \base, 2, 2
+    esp.ldxq.32     \d3, \idx1, \base, 2, 6
+    esp.ldxq.32     \d0, \idx0, \base, 3, 3
+    esp.ldxq.32     \d1, \idx0, \base, 3, 7
+    esp.ldxq.32     \d2, \idx1, \base, 3, 3
+    esp.ldxq.32     \d3, \idx1, \base, 3, 7
 .endm
 
 // 16 int32 lanes (\a, \b, \c, \d) >> SAR, saturated to [t3, t4], packed as int16: lanes 0-7 in \a, 8-15 in \c
