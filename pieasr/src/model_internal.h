@@ -165,6 +165,8 @@ void pq_update_decoder(pieasr_model_t *m);   // m->dec = decoder_proj(decoder(m-
 // the decoder's output for the context (c0, c1) (the last two tokens, 0 = blank) into dec [PIEASR_DIM]; the stream's
 // own decoder state is left as it was (the beam search)
 void pq_decoder_for(pieasr_model_t *m, int c0, int c1, float *dec);
+// batched version: n contexts (c0[k], c1[k]) -> dec [n][PIEASR_DIM], using scratch d [n][PIEASR_DIM]
+void pq_decoder_batch(const pieasr_model_t *m, const int *c0, const int *c1, int n, float *d, float *dec);
 
 // joiner.c
 // the joiner's tanh (pq_fm_tanh_tab; libm's tanhf differs in the last bits): every search must use it, or near-ties

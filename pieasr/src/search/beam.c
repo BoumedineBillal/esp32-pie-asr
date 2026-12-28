@@ -95,66 +95,105 @@ static void frame(pieasr_beam_t *b, pieasr_model_t *m, const float *e)
 {
     const int H = b->n, B = b->beam;
     const pieasr_trie_t *g = b->trie && b->trie->n > 1 ? b->trie : NULL;
+    // deduplicate hypotheses sharing the same decoder context (c0, c1): identical dec -> identical u, logits, and LSE
+    int uid[PIEASR_BEAM_MAX], rep[PIEASR_BEAM_MAX], U = 0;
     for (int h = 0; h < H; h++) {
-        pq_joiner_input(e, b->hyp[h].dec, b->u + (size_t)h * PIEASR_DIM);
+        int u = 0;
+        for (; u < U; u++) {
+            const pq_hyp_t *r = &b->hyp[rep[u]];
+            if (r->c0 == b->hyp[h].c0 && r->c1 == b->hyp[h].c1) {
+                break;
+            }
+        }
+        if (u == U) {
+            pq_joiner_input(e, b->hyp[h].dec, b->u + (size_t)U * PIEASR_DIM);
+            rep[U] = h;
+            U++;
+        }
+        uid[h] = u;
     }
-    // the joiner on every hypothesis in one product (its rows are independent: int8 inputs per row)
-    pq_joiner_logits(m, b->u, H, b->lg);
-    b->joiner_rows += (uint32_t)H;
+    // the joiner on every unique context in one product (its rows are independent: int8 inputs per row)
+    pq_joiner_logits(m, b->u, U, b->lg);
+    b->joiner_rows += (uint32_t)U;
+    float lse[PIEASR_BEAM_MAX];
+    cand_t uloc[PIEASR_BEAM_MAX][PIEASR_BEAM_MAX];
+    int unl[PIEASR_BEAM_MAX];
+    for (int u = 0; u < U; u++) {
+        const float *l = b->lg + (size_t)u * V;
+        float mx = l[0], sum = 0.0f;
+        if (!g) {
+            int nl = 0;
+            insert(uloc[u], &nl, B, (cand_t){l[0], 0, 0, 0});
+            for (int k = 1; k < V; k++) {
+                const float lk = l[k];
+                mx = lk > mx ? lk : mx;
+                insert(uloc[u], &nl, B, (cand_t){lk, 0, k, 0});
+            }
+            unl[u] = nl;
+        } else {
+            for (int k = 1; k < V; k++) {
+                mx = l[k] > mx ? l[k] : mx;
+            }
+        }
+        for (int k = 0; k < V; k++) {
+            sum += pq_fm_exp(l[k] - mx);
+        }
+        lse[u] = mx + dm_logf(sum);
+    }
     cand_t top[PIEASR_BEAM_MAX];
     int nt = 0;
     for (int h = 0; h < H; h++) {
         const pq_hyp_t *p = &b->hyp[h];
-        const float *l = b->lg + (size_t)h * V;
+        const int u = uid[h];
+        const float base = p->lp - lse[u];
+        if (!g) {
+            const int nl = unl[u];
+            for (int i = 0; i < nl; i++) {
+                cand_t c = uloc[u][i];
+                c.h = h;
+                c.cs = p->cstate;
+                c.s = base + c.s;
+                insert(top, &nt, B, c);
+            }
+            continue;
+        }
+        const float *l = b->lg + (size_t)u * V;
         // the phrase arcs from this hypothesis' state (closest node first, as pq_trie_step follows them)
         int16_t marked[256];
         int nm = 0;
-        float dflt = 0.0f;
-        if (g) {
-            dflt = -g->nodes[p->cstate].base;
-            for (int u = p->cstate;; u = g->nodes[u].fail) {
-                for (int c = g->nodes[u].child; c >= 0; c = g->nodes[c].sibling) {
-                    const int t = g->nodes[c].token;
-                    if (t > 0 && t < V && s_spn[t] < 0 && nm < 256) {
-                        s_spn[t] = (int16_t)c;
-                        s_spd[t] = g->nodes[c].score - g->nodes[p->cstate].base;
-                        marked[nm++] = (int16_t)t;
-                    }
+        const float dflt = -g->nodes[p->cstate].base;
+        for (int node = p->cstate;; node = g->nodes[node].fail) {
+            for (int c = g->nodes[node].child; c >= 0; c = g->nodes[c].sibling) {
+                const int t = g->nodes[c].token;
+                if (t > 0 && t < V && s_spn[t] < 0 && nm < 256) {
+                    s_spn[t] = (int16_t)c;
+                    s_spd[t] = g->nodes[c].score - g->nodes[p->cstate].base;
+                    marked[nm++] = (int16_t)t;
                 }
-                if (u == 0) {
-                    break;
-                }
+            }
+            if (node == 0) {
+                break;
             }
         }
         // its own best B tokens by logit + phrase delta (exact within the hypothesis)
         cand_t loc[PIEASR_BEAM_MAX];
         int nl = 0;
-        for (int k = 0; k < V; k++) {
-            float d = 0.0f;
-            int cs = p->cstate;
-            if (k && g) {
-                if (s_spn[k] >= 0) {
-                    d = s_spd[k];
-                    cs = s_spn[k];
-                } else {
-                    d = dflt;
-                    cs = 0;
-                }
+        insert(loc, &nl, B, (cand_t){l[0], h, 0, p->cstate});
+        for (int k = 1; k < V; k++) {
+            float d;
+            int cs;
+            if (s_spn[k] >= 0) {
+                d = s_spd[k];
+                cs = s_spn[k];
+            } else {
+                d = dflt;
+                cs = 0;
             }
             insert(loc, &nl, B, (cand_t){l[k] + d, h, k, cs});
         }
         for (int i = 0; i < nm; i++) {
             s_spn[marked[i]] = -1;
         }
-        // its log-softmax's normalizer, then its candidates' scores into the best B over all hypotheses
-        float mx = l[0], sum = 0.0f;
-        for (int k = 1; k < V; k++) {
-            mx = l[k] > mx ? l[k] : mx;
-        }
-        for (int k = 0; k < V; k++) {
-            sum += pq_fm_exp(l[k] - mx);
-        }
-        const float base = p->lp - (mx + dm_logf(sum));
         for (int i = 0; i < nl; i++) {
             cand_t c = loc[i];
             c.s = base + c.s;
@@ -204,10 +243,47 @@ static void frame(pieasr_beam_t *b, pieasr_model_t *m, const float *e)
         }
         nn++;
     }
+    // reuse any existing (c0, c1) decoder output from the previous frame, and batch the remaining unique fresh
+    // contexts into one decoder_proj call (streaming dec_proj_q once per frame instead of once per hypothesis)
+    int fc0[PIEASR_BEAM_MAX], fc1[PIEASR_BEAM_MAX], fidx[PIEASR_BEAM_MAX], nf = 0;
     for (int j = 0; j < nn; j++) {
-        if (fresh[j]) {
-            pq_decoder_for(m, b->tmp[j].c0, b->tmp[j].c1, b->tmp[j].dec);
-            b->decoder_calls++;
+        if (!fresh[j]) {
+            fidx[j] = -1;
+            continue;
+        }
+        const int c0 = b->tmp[j].c0, c1 = b->tmp[j].c1;
+        const float *reuse = NULL;
+        for (int h = 0; h < H && !reuse; h++) {
+            if (b->hyp[h].c0 == c0 && b->hyp[h].c1 == c1) {
+                reuse = b->hyp[h].dec;
+            }
+        }
+        if (reuse) {
+            memcpy(b->tmp[j].dec, reuse, sizeof b->tmp[j].dec);
+            fidx[j] = -1;
+            continue;
+        }
+        int f = 0;
+        for (; f < nf; f++) {
+            if (fc0[f] == c0 && fc1[f] == c1) {
+                break;
+            }
+        }
+        if (f == nf) {
+            fc0[nf] = c0;
+            fc1[nf] = c1;
+            nf++;
+        }
+        fidx[j] = f;
+    }
+    if (nf) {
+        // b->u [beam * 512] and b->lg [beam * 650] are dead after top-B selection: reuse as zero-alloc batch buffers
+        pq_decoder_batch(m, fc0, fc1, nf, b->u, b->lg);
+        b->decoder_calls += (uint32_t)nf;
+        for (int j = 0; j < nn; j++) {
+            if (fidx[j] >= 0) {
+                memcpy(b->tmp[j].dec, b->lg + (size_t)fidx[j] * PIEASR_DIM, sizeof b->tmp[j].dec);
+            }
         }
     }
     pq_hyp_t *t = b->hyp;
