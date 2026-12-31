@@ -8,11 +8,11 @@ kept bit-exact with a PC build so that every accuracy number can be measured on 
 | step | where | time per 1.28 s chunk |
 |---|---|---|
 | 16 kHz audio from the ES8311 microphone into a 4 s ring | an audio task | |
-| 80 log-mel features every 10 ms (Kaldi-compatible) | `pieasr/src/features` | 14.0 ms |
-| the encoder: 141 feature frames in (128 new), 32 encoder frames out | `pieasr/src/encoder` | 742.2 ms |
-| the beam search, 4 hypotheses, phrase biasing, commits | `pieasr/src/search` | 138.1 ms |
+| 80 log-mel features every 10 ms (Kaldi-compatible) | `pieasr/src/features` | 13.8 ms |
+| the encoder: 141 feature frames in (128 new), 32 encoder frames out | `pieasr/src/encoder` | 673.8 ms |
+| the beam search, 4 hypotheses, phrase biasing, commits | `pieasr/src/search` | 91.5 ms |
 | words and lines, the phrases' rewrites, the screen | `components/asr_service`, the app | |
-| **total** | | **895.8 ms (0.70× real time)** |
+| **total** | | **780.6 ms (0.61× real time)** |
 
 Means over the 8 test clips on the ESP32-P4X at 400 MHz, with the screen drawing on core 1 meanwhile.
 
@@ -55,8 +55,8 @@ so the input is rotated once per group (`Hu`: the unnormalized Hadamard, additio
 every row. On the chip:
 
 1. each input group is rotated in int32 (exact), scaled to int8 by a power of 2 (the shift is free);
-2. the codes are decoded to int8 levels through a table: `pq_decode2`, 851 cycles per 2048 weights;
-3. a tile kernel multiplies 16 rows by the group: `pq_tile16`, 168 cycles per frame and tile of 16 × 128, 12.1 MACs
+2. the codes are decoded to int8 levels through a table: `pq_decode2`, 690 cycles per 2048 weights;
+3. a tile kernel multiplies 16 rows by the group: `pq_tile16`, 152 cycles per frame and tile of 16 × 128, 13.4 MACs
    per cycle;
 4. the int32 sums are scaled by the group norms into int16.
 
@@ -176,7 +176,7 @@ pause of 0.5 s; its last chunk (up to 1.28 s of audio) must then come in and be 
 
 **The screen.** A demo's page draws what moves (the robot, the belt, a slide coming in) in its own box, 10 frames a
 second, above the engine's worker; the whole world only when its state changes. This costs compute time: with the
-factory's belt moving, at most 0.81× real time over 3 minutes, against 0.70× on the transcriber.
+factory's belt moving, at most 0.81× real time over 3 minutes, against 0.70× on the transcriber (both before v1.3).
 
 ## The application
 
