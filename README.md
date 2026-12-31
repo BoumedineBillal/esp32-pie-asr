@@ -21,7 +21,7 @@ transducer, with its weights brought from 71 MB to 26.65 MB in 2 and 4 bits. The
 | | |
 |---|---|
 | Accuracy | LibriSpeech test-clean **4.34 %** WER, test-other **10.26 %** (beam search, 4 hypotheses) |
-| Speed | **0.70× real time**: each 1.28 s of audio in 0.90 s, both cores at 400 MHz |
+| Speed | **0.61× real time**: each 1.28 s of audio in 0.78 s, both cores at 400 MHz |
 | Delay | a word is final about **2 s** after it is spoken (median 1.9 to 2.3 s, 95 % within 4.1 s) |
 | Weights | **26.65 MB**, read from a microSD card at boot in 2.9 s |
 | Memory | weights and state in the 32 MB PSRAM; 121 KB of internal RAM left free (104 KB with the demos) |
@@ -35,6 +35,7 @@ voice-control demos. The transcriber's numbers were measured with
 engine's board tests are.
 
 ## News
+- [2026/12/31] [v1.3](https://github.com/BoumedineBillal/esp32-pie-asr/releases/tag/v1.3): 12% faster on the chip, 0.61× real time instead of 0.70×, with the same output bit for bit. Thanks to [sun-xiangyu](https://github.com/sun-xiangyu) ([#6](https://github.com/BoumedineBillal/esp32-pie-asr/pull/6)).
 - [2026/12/11] [v1.2](https://github.com/BoumedineBillal/esp32-pie-asr/releases/tag/v1.2): the French firmware gets the home page; the voice-control demos stay English only. French WER on Multilingual LibriSpeech and a French golden test. Thanks to [JasonMejane](https://github.com/JasonMejane) ([#3](https://github.com/BoumedineBillal/esp32-pie-asr/pull/3), [#4](https://github.com/BoumedineBillal/esp32-pie-asr/pull/4), [#5](https://github.com/BoumedineBillal/esp32-pie-asr/pull/5)).
 - [2026/12/8] [v1.1](https://github.com/BoumedineBillal/esp32-pie-asr/releases/tag/v1.1): French. A French live transcriber, selectable on the [install page](https://boumedinebillal.github.io/esp32-pie-asr/), with its weights on [Hugging Face](https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-fr). Thanks to [JasonMejane](https://github.com/JasonMejane) for the French build ([#2](https://github.com/BoumedineBillal/esp32-pie-asr/pull/2)).
 - [2026/12/3] Kroko French quantized for the ESP32-P4X: [esp32-pie-asr-kroko-fr](https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-fr).
@@ -45,7 +46,7 @@ engine's board tests are.
 
 | | Parameters | Weights | Runs on | Streaming | test-clean | test-other | Speed |
 |---|---|---|---|---|---|---|---|
-| **esp32-pie-asr** | 65.7M | **2/4-bit, 26.65 MB** | **ESP32-P4** (2 × 400 MHz RISC-V) | yes | **4.34 %** | **10.26 %** | **0.70× real time** |
+| **esp32-pie-asr** | 65.7M | **2/4-bit, 26.65 MB** | **ESP32-P4** (2 × 400 MHz RISC-V) | yes | **4.34 %** | **10.26 %** | **0.61× real time** |
 | Kroko as released ([sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)) | 65.7M | int8, 71 MB | PC | yes | 3.94 % | 9.17 % | |
 | [Oído](https://arxiv.org/abs/2610.13447), streaming, with LM | 13M | int8 | ESP32-S3 (240 MHz Xtensa) | yes | 4.86 % | 11.03 % | final text 4.1 to 11.1 s after clips of 3.6 to 10.6 s |
 | [Oído](https://arxiv.org/abs/2610.13447), whole utterance | 13M | int8 | ESP32-S3 | no | 3.70 % | 8.23 % | 1.97× real time (one core) |
