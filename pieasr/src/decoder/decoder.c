@@ -5,12 +5,12 @@
 #include <string.h>
 #include "model_internal.h"
 
-void pq_update_decoder(pieasr_model_t *m)
+static void decoder_conv(const pieasr_model_t *m, int c0, int c1, float *d)
 {
-    float e0[PIEASR_DIM], e1[PIEASR_DIM], d[PIEASR_DIM];
+    float e0[PIEASR_DIM], e1[PIEASR_DIM];
     for (int c = 0; c < PIEASR_DIM; c++) {
-        e0[c] = pq_q8_at(m, m->emb, m->ctx[0] * PIEASR_DIM + c);
-        e1[c] = pq_q8_at(m, m->emb, m->ctx[1] * PIEASR_DIM + c);
+        e0[c] = pq_q8_at(m, m->emb, c0 * PIEASR_DIM + c);
+        e1[c] = pq_q8_at(m, m->emb, c1 * PIEASR_DIM + c);
     }
     for (int o = 0; o < PIEASR_DIM; o++) {
         float a = 0.0f;
@@ -21,30 +21,42 @@ void pq_update_decoder(pieasr_model_t *m)
         }
         d[o] = a > 0.0f ? a : 0.0f;
     }
-    if (pieasr_opt_q8 == 2 && m->dec_proj_q.w) {   // the released int8 matrix on the tile kernel (int8 input per call)
-        pq_dense_apply(&m->dec_proj_q, d, 1, PIEASR_DIM, m->dec, PIEASR_DIM, PQ_DENSE_POST_NONE);
+}
+
+void pq_decoder_batch(const pieasr_model_t *m, const int *c0, const int *c1, int n, float *d, float *dec)
+{
+    if (n <= 0) {
+        return;
+    }
+    for (int k = 0; k < n; k++) {
+        decoder_conv(m, c0[k], c1[k], d + (size_t)k * PIEASR_DIM);
+    }
+    if (pieasr_opt_q8 == 2 && m->dec_proj_q.w) {   // the released int8 matrix on the tile kernel (int8 input per row)
+        pq_dense_apply(&m->dec_proj_q, d, n, PIEASR_DIM, dec, PIEASR_DIM, PQ_DENSE_POST_NONE);
         return;
     }
     // decoder_proj stored [in 512, out 512]
-    for (int o = 0; o < PIEASR_DIM; o++) {
-        float a = 0.0f;
-        for (int i = 0; i < PIEASR_DIM; i++) {
-            a += pq_q8_at(m, m->dec_proj, i * PIEASR_DIM + o) * d[i];
+    for (int k = 0; k < n; k++) {
+        const float *dk = d + (size_t)k * PIEASR_DIM;
+        float *out = dec + (size_t)k * PIEASR_DIM;
+        for (int o = 0; o < PIEASR_DIM; o++) {
+            float a = 0.0f;
+            for (int i = 0; i < PIEASR_DIM; i++) {
+                a += pq_q8_at(m, m->dec_proj, i * PIEASR_DIM + o) * dk[i];
+            }
+            out[o] = a + pq_h2f(m->dec_proj_b, o);
         }
-        m->dec[o] = a + pq_h2f(m->dec_proj_b, o);
     }
+}
+
+void pq_update_decoder(pieasr_model_t *m)
+{
+    float d[PIEASR_DIM];
+    pq_decoder_batch(m, &m->ctx[0], &m->ctx[1], 1, d, m->dec);
 }
 
 void pq_decoder_for(pieasr_model_t *m, int c0, int c1, float *dec)
 {
-    const int s0 = m->ctx[0], s1 = m->ctx[1];
-    float keep[PIEASR_DIM];
-    memcpy(keep, m->dec, sizeof keep);
-    m->ctx[0] = c0;
-    m->ctx[1] = c1;
-    pq_update_decoder(m);
-    memcpy(dec, m->dec, sizeof keep);
-    memcpy(m->dec, keep, sizeof keep);
-    m->ctx[0] = s0;
-    m->ctx[1] = s1;
+    float d[PIEASR_DIM];
+    pq_decoder_batch(m, &c0, &c1, 1, d, dec);
 }

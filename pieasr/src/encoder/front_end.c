@@ -386,18 +386,13 @@ void pq_front_end_q8(pieasr_model_t *m, const float *x, float *y)
     PQ_PROF_END(front_conv);
     PQ_TRACE("embed.conv", h3, C * T3 * F);
     prof_t0 = pieasr_clock ? pieasr_clock() : 0;
-    const int T = PQ_EMBED_T, TB = 3;
-    // with the integer embed_out (its input scale is static, so its rows are independent) e holds TB frames at a time
-    // and each block goes through the product as soon as it is done: less workspace
+    const int T = PQ_EMBED_T, TB = 3, EB = 18;
+    // with the integer embed_out (its input scale is static, so its rows are independent) accumulate EB = 6 * TB
+    // frames in e before running embed_out (4 calls instead of 22, while EB * 2432 + 32 <= 48 KB keeps xq in
+    // internal RAM and workspace peak stays within the existing 310K-float budget)
     const int eblk = pieasr_opt_int && m->embed_out.qi.n16;
-    float *e = pq_ws_alloc(m, (size_t)(eblk ? TB : T) * C * F);
+    float *e = pq_ws_alloc(m, (size_t)(eblk ? EB : T) * C * F);
     size_t mark3 = m->ws_used;
-    // per output frame t: depthwise 7x7 -> d [19 positions][128]; pointwise 128 -> 384 (swoosh_l) -> 128 (dense
-    // int8); + bypass h3[:, t]; written into e [64, 128*19] (column c*19 + f)
-    // 3 frames (57 positions) at a time
-    float *d = pq_ws_alloc(m, (size_t)TB * F * C), *hid = pq_ws_alloc(m, (size_t)TB * F * 384);
-    float *o = pq_ws_alloc(m, (size_t)TB * F * C);
-    int8_t *hid8 = (int8_t *)(((uintptr_t)hid + 15) & ~(uintptr_t)15);   // (pieasr_opt_int: hid as int8 rows of 384)
     // the int8 ConvNeXt input [70][25][128] (zero frequency padding) and its per-channel scales
     int8_t *x8 = (int8_t *)pq_ws_alloc(m, (70 * 25 * 128 + 16) / 4 + 4);
     x8 = (int8_t *)(((uintptr_t)x8 + 15) & ~(uintptr_t)15);
@@ -405,8 +400,16 @@ void pq_front_end_q8(pieasr_model_t *m, const float *x, float *y)
     memset(x8, 0, 70 * 25 * 128);
     cnx_q_job_t qjob = { .m = m, .h3 = h3, .x8 = x8, .sx = sx8 };
     PQ_TIMED(cnx_dw, pq_par_run(cnx_quant_part, &qjob));
+    size_t mark_tmp = m->ws_used;   // ConvNeXt per-TB temps freed while embed_out runs (reused by its scratch)
+    // per output frame t: depthwise 7x7 -> d [19 positions][128]; pointwise 128 -> 384 (swoosh_l) -> 128 (dense
+    // int8); + bypass h3[:, t]; written into e (column c*19 + f); 3 frames (57 positions) at a time
+    int e_fill = 0, e_start = 0;
     for (int t0 = 0; t0 < T; t0 += TB) {
         const int nt = T - t0 < TB ? T - t0 : TB, np = nt * F;
+        float *d = pq_ws_alloc(m, (size_t)TB * F * C);
+        float *hid = pq_ws_alloc(m, pieasr_opt_int ? ((size_t)TB * F * 384 + 16) / 4 + 4 : (size_t)TB * F * 384);
+        int8_t *hid8 = (int8_t *)(((uintptr_t)hid + 15) & ~(uintptr_t)15);   // (pieasr_opt_int: int8 rows of 384)
+        float *o = d;   // pw2 reads hid/hid8 only, so o safely reuses d
         cnx_job_t job = { .m = m, .h3 = h3, .d = d, .t = t0, .nt = nt, .x8 = x8, .sx = sx8 };
         PQ_TIMED(cnx_dw, pq_par_run(cnx_dw_part, &job));
         if (pieasr_opt_int) {
@@ -421,7 +424,7 @@ void pq_front_end_q8(pieasr_model_t *m, const float *x, float *y)
             PQ_TIMED(cnx_pw2, pq_dense_apply(&m->pw2_q, hid, np, 384, o, C, PQ_DENSE_POST_NONE));
         }
         for (int tt = 0; tt < nt; tt++) {
-            const int t = t0 + tt, et = eblk ? tt : t;
+            const int t = t0 + tt, et = eblk ? e_fill + tt : t;
             for (int f = 0; f < F; f++) {
                 for (int c = 0; c < C; c++) {
                     e[(size_t)et * C * F + c * F + f] =
@@ -429,8 +432,14 @@ void pq_front_end_q8(pieasr_model_t *m, const float *x, float *y)
                 }
             }
         }
+        m->ws_used = mark_tmp;
         if (eblk) {
-            pq_linear(m, &m->embed_out, e, nt, y + (size_t)t0 * m->embed_out.w.out);
+            e_fill += nt;
+            if (e_fill == EB || t0 + nt == T) {
+                pq_linear(m, &m->embed_out, e, e_fill, y + (size_t)e_start * m->embed_out.w.out);
+                e_start += e_fill;
+                e_fill = 0;
+            }
         }
     }
     // the new left pad: concat frames 64..66 = h3 frames 61..63 (after the old pad has been used)
